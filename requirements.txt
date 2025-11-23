@@ -1,6 +1,20 @@
-Flask
-flask-socketio
-flask-bootstrap
-datetime
-eventlet
-Flask-JSGlue
+# Core Flask framework
+Flask>=2.3.0,<3.0.0
+
+# WebSocket support
+flask-socketio>=5.3.0,<6.0.0
+python-socketio>=5.9.0,<6.0.0
+
+# WSGI server for production
+eventlet>=0.33.0,<1.0.0
+
+# UI framework
+flask-bootstrap>=3.3.7.1
+
+# URL routing helper
+Flask-JSGlue>=0.3.1
+
+# Security - for HTML escaping (used in run.py)
+MarkupSafe>=2.1.0,<3.0.0
+
+# Note: 'datetime' is part of Python standard library, not needed in requirements

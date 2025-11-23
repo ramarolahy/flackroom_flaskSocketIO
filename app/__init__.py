@@ -12,7 +12,19 @@ def create_app(config_name):
     # Create and initialize Flask app
     # config.py is locate with instance_relative_config
     app = Flask(__name__, instance_relative_config=True)
-    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY") or "b'_5#y2LF4Q8znxec]/'"
+
+    # Load secret key from environment variable
+    # In production, SECRET_KEY must be set as an environment variable
+    secret_key = os.getenv("SECRET_KEY")
+    if not secret_key:
+        # Only use default in development - log warning
+        import secrets
+        secret_key = secrets.token_hex(32)
+        if config_name == 'production':
+            raise ValueError("SECRET_KEY environment variable must be set in production!")
+        print("WARNING: Using auto-generated SECRET_KEY. Set SECRET_KEY environment variable for production.")
+
+    app.config["SECRET_KEY"] = secret_key
     app.config.from_object(app_config[config_name])
     app.config.from_pyfile('config.py')
     Bootstrap(app)

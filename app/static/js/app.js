@@ -1,6 +1,34 @@
 $(document).ready(function () {
 
     /** ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     *  CONSTANTS
+     /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+    const CHANNEL_FLASH_DURATION = 1000; // milliseconds
+    const DEFAULT_CHANNEL = '#main';
+
+    /** ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     *  UTILITY FUNCTIONS
+     /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
+    /**
+     * Normalize channel name - removes # prefix if present
+     * @param {string} channelName - The channel name with or without #
+     * @returns {string} Channel name without #
+     */
+    const normalizeChannelName = function(channelName) {
+        return (channelName && channelName.charAt(0) === '#') ? channelName.substr(1) : channelName;
+    };
+
+    /**
+     * Add # prefix to channel name if not present
+     * @param {string} channelName - The channel name
+     * @returns {string} Channel name with #
+     */
+    const addChannelPrefix = function(channelName) {
+        return (channelName && channelName.charAt(0) === '#') ? channelName : '#' + channelName;
+    };
+
+    /** ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      *  STORAGE CONTROLLERS
      /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
@@ -157,7 +185,7 @@ $(document).ready(function () {
      * Then clears and focus on the input field
      */
     socket.on('Display message', data => {
-        const channel = (data.channel.charAt(0) === '#') ? data.channel.substr(1) : data.channel;
+        const channel = normalizeChannelName(data.channel);
         // Display message
         displayMessage(data);
         // Empty then focus on input field
@@ -251,11 +279,12 @@ $(document).ready(function () {
     socket.on('Display channel link', data => {
         // channelName must be unique
         if (data.open_channels.includes(data.channel)) {
-            // Flash existing channel red for 1 second. (remove the # first!!)
-            $(`#channel-link-${data.channel.replace('#', '')}`).addClass('channel-link__flash');
+            // Flash existing channel for a short duration (remove the # first!!)
+            const channelWithoutHash = normalizeChannelName(data.channel);
+            $(`#channel-link-${channelWithoutHash}`).addClass('channel-link__flash');
             setTimeout(() => {
-                $(`#channel-link-${data.channel.replace('#', '')}`).removeClass('channel-link__flash');
-            }, 1000);
+                $(`#channel-link-${channelWithoutHash}`).removeClass('channel-link__flash');
+            }, CHANNEL_FLASH_DURATION);
         }
 
         // Display channel button
@@ -270,7 +299,7 @@ $(document).ready(function () {
      *  -> Receives response for joining a room
      */
     socket.on('Room joined', data => {
-        let channel = (data.channel.charAt(0) === '#') ? data.channel.substr(1) : data.channel;
+        let channel = normalizeChannelName(data.channel);
 
         $(`#list_messages-${channel}`).append(
             `
@@ -290,7 +319,7 @@ $(document).ready(function () {
      *  -> Receives response for leaving a room
      */
     socket.on('Room left', data => {
-        let channel = (data.channel.charAt(0) === '#') ? data.channel.substr(1) : data.channel;
+        let channel = normalizeChannelName(data.channel);
         $(`#list_messages-${channel}`).append(
             `
                 <div class="comment px-0">
@@ -339,7 +368,7 @@ $(document).ready(function () {
         } else if (isPrivate) {
             channel = data.recipient_sid;
         } else {
-            channel = (data.channel.charAt(0) === '#') ? data.channel.substr(1) : data.channel;
+            channel = normalizeChannelName(data.channel);
         }
 
         if (data.sender_name !== undefined && data.sender_name !== '') {
@@ -370,8 +399,8 @@ $(document).ready(function () {
      * @param isjoined: boolean
      */
     const displayChannelBtn = (channelName, isjoined) => {
-        let channel = (channelName.charAt(0) === '#') ? channelName.substr(1) : channelName;
-        if (typeof channel != "undefined" && channel !== '#' && !$(`#channel-link-${channel}`).length) {
+        let channel = normalizeChannelName(channelName);
+        if (typeof channel != "undefined" && channel !== '' && !$(`#channel-link-${channel}`).length) {
             $('#channelList').append(`
                 <button id="channel-link-${channel}" data-channel="${channel}" type="button" class="btn mx-1 ${isjoined ? 'channel-joined' : ''}" ${isjoined ? 'disabled' : ''}>
                     <!-- A very ugly way to make sure # does not get doubled -->
@@ -402,10 +431,10 @@ $(document).ready(function () {
             channel = data.recipient_sid;
             displayName = data.recipient_name;
         } else if ((typeof data === 'object')) {
-            // Make sure the # doest get carried inside ids
-            channel = (data.channel.charAt(0) === '#') ? data.channel.substr(1) : data.channel;
+            // Make sure the # doesn't get carried inside ids
+            channel = normalizeChannelName(data.channel);
         } else {
-            channel = (data.charAt(0) === '#') ? data.substr(1) : data;
+            channel = normalizeChannelName(data);
             socket.emit('get_messages', {'messages': '', 'channel': channel});
         }
         // Add channel tab

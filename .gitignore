@@ -2,3 +2,6 @@ venv/
 .idea/
 instance/
 __pycache__/
+.env
+*.pyc
+.DS_Store
